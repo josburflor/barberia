@@ -1,0 +1,146 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: services
+    // Fields: name (string), description (string), price (number), duration (number), category (string)
+    //
+    // Collection: barbers
+    // Fields: name (string), role (string), avatar (string), rating (number), specialties (list)
+    //
+    // Collection: appointments
+    // Fields: serviceId (string), serviceName (string), barberId (string), barberName (string), 
+    //         date (timestamp), time (string), customerUid (string), customerName (string), 
+    //         customerEmail (string), status (string), createdAt (timestamp)
+    //
+    // Collection: users
+    // Fields: displayName (string), email (string), photoURL (string), points (number), role (string), barberId (string)
+    //
+    // Collection: reviews
+    // Fields: barberId (string), customerUid (string), customerName (string), rating (number), comment (string), createdAt (timestamp), appointmentId (string)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "josburflor@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isBarber() {
+      return isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'barber';
+    }
+
+    function getBarberId() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.barberId;
+    }
+
+    function isValidService(data) {
+      return data.keys().hasAll(['name', 'price', 'duration', 'category']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.price is number && data.price >= 0 &&
+             data.duration is number && data.duration > 0 &&
+             data.category in ['haircut', 'beard', 'combo', 'other'];
+    }
+
+    function isValidBarber(data) {
+      return data.keys().hasAll(['name', 'role', 'avatar']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.role is string && data.role.size() > 0 &&
+             data.avatar is string && data.avatar.size() > 0;
+    }
+
+    function isValidAppointment(data) {
+      return data.keys().hasAll(['serviceId', 'barberId', 'date', 'time', 'customerUid', 'status']) &&
+             data.serviceId is string &&
+             data.barberId is string &&
+             data.date is timestamp &&
+             data.time is string && data.time.matches("^\\d{2}:\\d{2}$") &&
+             data.customerUid == request.auth.uid &&
+             data.status in ['pending', 'confirmed', 'cancelled'] &&
+             (!('customerName' in data) || (data.customerName is string && data.customerName.size() < 100)) &&
+             (!('customerEmail' in data) || (data.customerEmail is string && data.customerEmail.size() < 100));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['email', 'role']) &&
+             data.email is string && data.email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$") &&
+             data.role in ['admin', 'client', 'barber'] &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 20)) &&
+             (!('barberId' in data) || data.barberId is string) &&
+             (!('emailNotifications' in data) || data.emailNotifications is bool) &&
+             (!('smsNotifications' in data) || data.smsNotifications is bool);
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(['barberId', 'customerUid', 'rating', 'createdAt']) &&
+             data.barberId is string &&
+             data.customerUid == request.auth.uid &&
+             data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+             (!('comment' in data) || (data.comment is string && data.comment.size() <= 500)) &&
+             (!('appointmentId' in data) || data.appointmentId is string);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /services/{serviceId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidService(request.resource.data);
+    }
+
+    match /barbers/{barberId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidBarber(request.resource.data);
+    }
+
+    match /appointments/{appointmentId} {
+      allow read: if isAuthenticated() && (
+        request.auth.uid == resource.data.customerUid || 
+        isAdmin() || 
+        (isBarber() && getBarberId() == resource.data.barberId)
+      );
+      allow create: if isAuthenticated() && isValidAppointment(request.resource.data);
+      allow update: if isAuthenticated() && 
+                    (request.auth.uid == resource.data.customerUid || isAdmin() || (isBarber() && getBarberId() == resource.data.barberId)) && 
+                    isValidAppointment(request.resource.data) &&
+                    request.resource.data.customerUid == resource.data.customerUid;
+      allow delete: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (isOwner(userId) || isAdmin());
+      allow create: if isAuthenticated() && isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role == 'client';
+      allow update: if isAuthenticated() && (isOwner(userId) || isAdmin()) && 
+                    isValidUser(request.resource.data) &&
+                    (isAdmin() || request.resource.data.role == resource.data.role);
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && isValidReview(request.resource.data);
+      allow update, delete: if isAdmin();
+    }
+
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

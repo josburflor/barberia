@@ -1,0 +1,5 @@
+{
+  "name": "Elite Cut Barber Shop",
+  "description": "Premium barber shop appointment booking system with real-time availability and location mapping.",
+  "requestFramePermissions": ["geolocation"]
+}

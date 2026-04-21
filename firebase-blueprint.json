@@ -1,0 +1,103 @@
+{
+  "entities": {
+    "Service": {
+      "title": "Service",
+      "description": "A service offered by the barber shop",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "duration": { "type": "number" },
+        "category": { "type": "string", "enum": ["haircut", "beard", "combo", "other"] }
+      },
+      "required": ["name", "price", "duration", "category"]
+    },
+    "Barber": {
+      "title": "Barber",
+      "description": "A barber working at the shop",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "avatar": { "type": "string" },
+        "rating": { "type": "number" },
+        "specialties": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["name", "role", "avatar"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "A booking for a service",
+      "type": "object",
+      "properties": {
+        "serviceId": { "type": "string" },
+        "serviceName": { "type": "string" },
+        "barberId": { "type": "string" },
+        "barberName": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "time": { "type": "string" },
+        "customerUid": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerEmail": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["serviceId", "barberId", "date", "time", "customerUid", "status"]
+    },
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "points": { "type": "number" },
+        "role": { "type": "string", "enum": ["admin", "client", "barber"] },
+        "barberId": { "type": "string", "description": "Linked barber document ID if role is barber" },
+        "emailNotifications": { "type": "boolean" },
+        "smsNotifications": { "type": "boolean" }
+      },
+      "required": ["email", "role"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "A review for a barber",
+      "type": "object",
+      "properties": {
+        "barberId": { "type": "string" },
+        "customerUid": { "type": "string" },
+        "customerName": { "type": "string" },
+        "rating": { "type": "number" },
+        "comment": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "appointmentId": { "type": "string" }
+      },
+      "required": ["barberId", "customerUid", "rating", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/services/{serviceId}": {
+      "schema": "Service",
+      "description": "Collection of available services"
+    },
+    "/barbers/{barberId}": {
+      "schema": "Barber",
+      "description": "Collection of barbers"
+    },
+    "/appointments/{appointmentId}": {
+      "schema": "Appointment",
+      "description": "Collection of user appointments"
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile data"
+    },
+    "/reviews/{reviewId}": {
+      "schema": "Review",
+      "description": "Collection of barber reviews"
+    }
+  }
+}

@@ -1,0 +1,60 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap');
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Playfair Display", serif;
+  
+  --color-background: #050505;
+  --color-foreground: #ffffff;
+  
+  --color-primary: #d4af37; /* Gold accent */
+  --color-primary-foreground: #000000;
+  
+  --color-secondary: #1a1a1a;
+  --color-secondary-foreground: #ffffff;
+  
+  --color-muted: #262626;
+  --color-muted-foreground: #a3a3a3;
+  
+  --color-accent: #d4af37;
+  --color-accent-foreground: #000000;
+  
+  --color-border: #262626;
+  --color-input: #262626;
+  --color-ring: #d4af37;
+  
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+.gold-gradient {
+  background: linear-gradient(135deg, #d4af37 0%, #f9e29c 50%, #d4af37 100%);
+}
+
+.glass-card {
+  @apply bg-secondary/50 backdrop-blur-md border border-white/10;
+}
+
+.text-gold {
+  @apply text-primary;
+}
+
+.bg-gold {
+  @apply bg-primary;
+}
+
+.border-gold {
+  @apply border-primary;
+}
